@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Arkham Protocol">
+  <meta name="description" content="Batman Arkham Daily Workout and Rest Day Schedule with improved interface and kegel timer.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <title>Arkham Protocol</title>
+  <style>
+    :root {
+      --font-display: 'Cabinet Grotesk', 'Helvetica Neue', sans-serif;
+      --font-body: 'Satoshi', Inter, sans-serif;
+      --color-bg: hsl(220, 16%, 6%);
+      --color-surface: hsl(220, 16%, 9%);
+      --color-surface-2: hsl(220, 15%, 12%);
+      --color-surface-3: hsl(220, 18%, 16%);
+      --color-border: hsla(220, 22%, 78%, .12);
+      --color-text: hsl(220, 18%, 90%);
+      --color-text-muted: hsl(220, 10%, 64%);
+      --color-text-faint: hsl(220, 10%, 46%);
+      --color-yellow: hsl(46, 100%, 54%);
+      --color-yellow-dim: hsl(46, 88%, 42%);
+      --color-yellow-glow: hsla(46, 100%, 54%, .12);
+      --color-green: hsl(142, 68%, 46%);
+      --color-red: hsl(0, 74%, 58%);
+      --color-blue: hsl(210, 86%, 60%);
+      --color-purple: hsl(270, 62%, 63%);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --radius-xl: 24px;
+      --shadow: 0 14px 38px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: none; scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background:
+        radial-gradient(circle at top, hsla(46,100%,54%,.06), transparent 30%),
+        radial-gradient(circle at bottom right, hsla(210,86%,60%,.08), transparent 28%),
+        var(--color-bg);
+      color: var(--color-text);
+      min-height: 100dvh;
+      font-size: 15px;
+      line-height: 1.5;
+      overscroll-behavior: none;
+    }
+    button { cursor: pointer; background: none; border: none; font: inherit; color: inherit; }
+    input, select { font: inherit; color: inherit; }
+    .app { display: flex; flex-direction: column; min-height: 100dvh; }
+    .header {
+      position: sticky; top: 0; z-index: 60;
+      background: rgba(13,13,15,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--color-border);
+      padding: 0.75rem 1rem;
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+    }
+    .header-left { display: flex; align-items: center; gap: .75rem; }
+    .batman-logo { color: var(--color-yellow); flex-shrink: 0; }
+    .header-title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; }
+    .header-title span { color: var(--color-yellow); }
+    .header-right { display: flex; gap: .5rem; align-items: center; }
+    .mini-pill {
+      border-radius: 999px; padding: .32rem .65rem; border: 1px solid var(--color-border); font-size: .74rem; font-weight: 700;
+      background: var(--color-surface-2);
+    }
+    .mini-pill.blue { color: var(--color-blue); }
+    .mini-pill.yellow { color: var(--color-yellow); background: var(--color-yellow-glow); border-color: hsla(46,100%,54%,.24); }
+    .day-controls {
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      padding: .75rem 1rem;
+      display: grid; grid-template-columns: 1.15fr .95fr; gap: .75rem;
+    }
+    .toggle-wrap, .control-card, .search-row, .quick-actions, .top-stats { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .control-card {
+      background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: .75rem; flex-direction: column;
+    }
+    .day-type-toggle {
+      display: inline-flex; background: var(--color-bg); border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--color-border);
+    }
+    .day-type-btn { padding: .52rem .95rem; font-size: .84rem; font-weight: 700; }
+    .day-type-btn.active-workout { background: var(--color-yellow); color: #000; }
+    .day-type-btn.active-rest { background: var(--color-blue); color: #000; }
+    .day-num-pill, .dose-badge {
+      border-radius: 999px; padding: .38rem .78rem; font-size: .8rem; font-weight: 700; border: 1px solid var(--color-border);
+      background: var(--color-surface-3);
+    }
+    .day-num-pill { color: var(--color-yellow); background: var(--color-yellow-glow); border-color: hsla(46,100%,54%,.28); display: inline-flex; align-items: center; gap: .35rem; }
+    .dose-badge { color: var(--color-yellow); }
+    .label { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); margin-bottom: .35rem; font-weight: 700; }
+    .main { flex: 1; overflow-y: auto; padding: .9rem .95rem 6rem; }
+    .hero-card, .schedule-shell, .ref-card, .totals-card, .focus-card, .jump-card {
+      background: linear-gradient(180deg, var(--color-surface-2), var(--color-surface));
+      border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: var(--shadow);
+    }
+    .hero-card { padding: 1rem; margin-bottom: .85rem; }
+    .hero-title { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; line-height: 1.05; margin-bottom: .35rem; }
+    .hero-title span { color: var(--color-yellow); }
+    .hero-text { color: var(--color-text-muted); font-size: .88rem; }
+    .search-row { margin-top: .85rem; }
+    .search-input, .select-input {
+      min-height: 42px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg); padding: 0 .85rem; width: 100%;
+    }
+    .search-row > * { flex: 1; min-width: 0; }
+    .top-stats { margin-top: .8rem; }
+    .stat-chip {
+      flex: 1 1 calc(50% - .5rem);
+      min-width: 140px;
+      padding: .7rem .8rem; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border);
+    }
+    .stat-chip-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); font-weight: 700; }
+    .stat-chip-value { font-size: 1rem; font-weight: 800; margin-top: .18rem; }
+    .quick-actions { margin-top: .75rem; }
+    .action-btn {
+      padding: .62rem .78rem; border-radius: 12px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: .8rem; font-weight: 700;
+    }
+    .action-btn.primary { background: var(--color-yellow); color: #000; border-color: transparent; }
+    .action-btn.secondary { background: var(--color-blue); color: #000; border-color: transparent; }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: .4rem 0 .65rem;
+    }
+    .section-title { font-family: var(--font-display); font-size: 1rem; font-weight: 800; }
+    .section-sub { font-size: .78rem; color: var(--color-text-muted); }
+    .jump-grid, .focus-grid, .totals-grid { display: grid; gap: .6rem; }
+    .jump-grid { grid-template-columns: repeat(2, minmax(0,1fr)); margin-bottom: .85rem; }
+    .jump-card { padding: .8rem; }
+    .jump-card strong { display: block; font-size: .86rem; }
+    .jump-card span { display: block; margin-top: .18rem; font-size: .73rem; color: var(--color-text-muted); }
+    .focus-grid { grid-template-columns: repeat(2, minmax(0,1fr)); margin-bottom: .85rem; }
+    .focus-card { padding: .82rem; }
+    .focus-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); font-weight: 700; }
+    .focus-value { margin-top: .28rem; font-size: .92rem; font-weight: 700; }
+    .schedule-shell { padding: .85rem; }
+    .schedule-list { display: flex; flex-direction: column; gap: .55rem; }
+    .sched-block {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .sched-block.completed { opacity: .58; }
+    .sched-block-header {
+      display: grid; grid-template-columns: auto auto 1fr auto auto; align-items: center; gap: .65rem;
+      padding: .72rem .8rem; cursor: pointer;
+    }
+    .sched-block-icon { font-size: 1.08rem; width: 1.35rem; text-align: center; }
+    .sched-block-time { font-size: .74rem; color: var(--color-yellow); font-weight: 700; min-width: 3rem; font-variant-numeric: tabular-nums; }
+    .sched-block-title { font-size: .9rem; font-weight: 700; }
+    .sched-block-meta { font-size: .68rem; color: var(--color-text-muted); margin-top: .1rem; }
+    .sched-block-chevron { color: var(--color-text-faint); transition: transform .2s; }
+    .sched-block-chevron.open { transform: rotate(180deg); }
+    .sched-block-complete-btn {
+      width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--color-border); display: flex; align-items: center; justify-content: center;
+      transition: background .15s, border-color .15s;
+    }
+    .sched-block-complete-btn.done { background: var(--color-green); border-color: var(--color-green); }
+    .sched-block-body { display: none; border-top: 1px solid var(--color-border); padding: .72rem .82rem .82rem; }
+    .sched-block-body.open { display: block; }
+    .block-tags { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .6rem; }
+    .block-tag {
+      font-size: .66rem; text-transform: uppercase; letter-spacing: .05em; padding: .18rem .42rem; border-radius: 999px; border: 1px solid var(--color-border); color: var(--color-text-muted);
+    }
+    .block-section { margin-bottom: .8rem; }
+    .block-section:last-child { margin-bottom: 0; }
+    .block-section-label { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); margin-bottom: .4rem; }
+    .block-items { display: flex; flex-direction: column; gap: .28rem; }
+    .block-item { display: flex; justify-content: space-between; align-items: baseline; gap: .65rem; font-size: .86rem; color: var(--color-text-muted); }
+    .block-item strong { color: var(--color-text); font-weight: 700; }
+    .block-item-bullet { position: relative; padding-left: .78rem; font-size: .84rem; color: var(--color-text-muted); }
+    .block-item-bullet::before { content: '•'; position: absolute; left: 0; color: var(--color-yellow-dim); }
+    .block-note, .block-warning {
+      margin-top: .42rem; border-radius: 10px; padding: .45rem .55rem; font-size: .76rem;
+    }
+    .block-note { background: var(--color-surface-2); color: var(--color-text-faint); }
+    .block-warning { background: var(--color-yellow-glow); color: var(--color-yellow); border: 1px solid hsla(46,100%,54%,.18); }
+    .supp-row { display: flex; justify-content: space-between; align-items: flex-start; gap: .55rem; padding: .28rem 0; border-bottom: 1px solid var(--color-border); }
+    .supp-row:last-child { border-bottom: none; }
+    .supp-name { font-size: .85rem; font-weight: 700; }
+    .supp-dose { font-size: .79rem; color: var(--color-yellow); font-weight: 800; white-space: nowrap; }
+    .supp-note { font-size: .72rem; color: var(--color-text-faint); margin-top: .08rem; }
+    .water-block {
+      margin-top: .65rem; padding: .65rem; background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 12px;
+    }
+    .water-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted); font-weight: 800; margin-bottom: .42rem; }
+    .water-bar-wrap { height: 8px; border-radius: 999px; overflow: hidden; background: var(--color-bg); margin-bottom: .48rem; }
+    .water-bar { height: 100%; background: var(--color-blue); border-radius: 999px; transition: width .25s ease; }
+    .water-amount { font-size: .9rem; font-weight: 800; color: var(--color-blue); margin-bottom: .45rem; }
+    .water-quick { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .water-quick-btn { padding: .25rem .5rem; border-radius: 10px; background: var(--color-surface-3); border: 1px solid var(--color-border); font-size: .75rem; font-weight: 700; color: var(--color-text-muted); }
+    .water-reset-btn { margin-top: .45rem; font-size: .75rem; color: var(--color-text-faint); text-decoration: underline; }
+    .kegel-card {
+      margin-top: .55rem; padding: .72rem; background: linear-gradient(180deg, hsla(270,62%,63%,.1), transparent), var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 14px;
+    }
+    .kegel-phase-label { font-size: .76rem; color: var(--color-purple); font-weight: 800; margin-bottom: .4rem; }
+    .week-phase-row { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin-bottom: .6rem; }
+    .phase-btn {
+      font-size: .73rem; padding: .18rem .48rem; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface-3); color: var(--color-text-muted);
+    }
+    .phase-btn.active { background: var(--color-purple); color: #fff; border-color: transparent; }
+    .kegel-sets { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .75rem; }
+    .kegel-set-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem 0; border-bottom: 1px solid var(--color-border); }
+    .kegel-set-row:last-child { border-bottom: none; }
+    .kegel-type { font-size: .66rem; text-transform: uppercase; font-weight: 800; padding: .12rem .4rem; border-radius: 6px; }
+    .kegel-type.quick { background: hsla(46,100%,54%,.16); color: var(--color-yellow); }
+    .kegel-type.slow { background: hsla(142,68%,46%,.16); color: var(--color-green); }
+    .kegel-type.long { background: hsla(270,62%,63%,.16); color: var(--color-purple); }
+    .kegel-type.rest { background: var(--color-surface-3); color: var(--color-text-faint); }
+    .kegel-set-label { flex: 1; font-weight: 700; margin-left: .45rem; font-size: .82rem; }
+    .kegel-set-timing { font-size: .75rem; color: var(--color-text-muted); }
+    .kegel-start-btn {
+      width: 100%; padding: .72rem; border-radius: 12px; background: var(--color-purple); color: #fff; font-weight: 800; font-size: .88rem;
+    }
+    .tab-grid { display: grid; gap: .75rem; }
+    .totals-grid { grid-template-columns: 1fr 1fr; }
+    .totals-card, .ref-card { padding: .85rem; }
+    .totals-heading, .ref-card-title, .focus-heading { font-family: var(--font-display); font-size: .98rem; font-weight: 800; color: var(--color-yellow); margin-bottom: .45rem; }
+    .totals-card-label { font-size: .74rem; color: var(--color-text-muted); margin-bottom: .2rem; }
+    .totals-card-value { font-size: 1.02rem; font-weight: 800; }
+    .totals-card-sub { font-size: .72rem; color: var(--color-text-faint); margin-top: .18rem; }
+    .diff-section-title { font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted); margin-bottom: .45rem; }
+    .diff-list, .key-notes-list, .ref-rows { display: flex; flex-direction: column; gap: .35rem; }
+    .diff-item, .key-notes-item { display: flex; gap: .5rem; align-items: flex-start; font-size: .84rem; }
+    .ref-row { display: flex; justify-content: space-between; gap: .8rem; padding: .38rem 0; border-bottom: 1px solid var(--color-border); font-size: .84rem; }
+    .ref-row:last-child { border-bottom: none; }
+    .ref-row-label { color: var(--color-text-muted); }
+    .ref-row-value { color: var(--color-text); font-weight: 700; text-align: right; }
+    .kegel-prog-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+    .kegel-prog-table th, .kegel-prog-table td { padding: .35rem; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+    .kegel-prog-table th { font-size: .67rem; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted); }
+    .session-col { color: var(--color-purple); font-weight: 800; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: rgba(13,13,15,.96); border-top: 1px solid var(--color-border); display: flex; padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .68rem .2rem; font-size: .69rem; font-weight: 700; color: var(--color-text-faint); }
+    .nav-btn.active { color: var(--color-yellow); }
+    .nav-btn svg { width: 20px; height: 20px; }
+    .kegel-timer-overlay {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.94); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1.15rem; padding: 1.25rem;
+    }
+    .kegel-timer-overlay.show { display: flex; }
+    .kegel-timer-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; text-align: center; }
+    .kegel-timer-step { font-size: .9rem; color: var(--color-text-muted); text-align: center; }
+    .kegel-timer-ring-wrap { position: relative; width: 170px; height: 170px; }
+    .kegel-timer-svg { width: 170px; height: 170px; transform: rotate(-90deg); }
+    .kegel-timer-track { fill: none; stroke: var(--color-border); stroke-width: 8; }
+    .kegel-timer-progress { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .5s linear; }
+    .kegel-timer-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+    .kegel-timer-seconds { font-family: var(--font-display); font-size: 3rem; font-weight: 800; line-height: 1; }
+    .kegel-timer-phase-label { font-size: .78rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .06em; margin-top: .2rem; }
+    .kegel-progress-mini { font-size: .78rem; color: var(--color-text-muted); text-align: center; }
+    .kegel-timer-btns { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: center; }
+    .kegel-btn-primary, .kegel-btn-secondary {
+      padding: .82rem 1.35rem; border-radius: 14px; font-weight: 800; font-size: .94rem;
+    }
+    .kegel-btn-primary { background: var(--color-purple); color: #fff; }
+    .kegel-btn-secondary { background: var(--color-surface-2); border: 1px solid var(--color-border); color: var(--color-text-muted); }
+    @media (max-width: 860px) {
+      .day-controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="header">
+      <div class="header-left">
+        <svg class="batman-logo" viewBox="0 0 56 32" width="36" height="21" aria-label="Batman logo">
+          <path fill="currentColor" d="M28 8 C20 8 14 4 8 4 C2 4 0 8 0 12 C4 10 6 14 4 18 C8 16 10 20 8 24 C12 22 16 26 14 30 C18 28 22 32 28 32 C34 32 38 28 42 30 C40 26 44 22 48 24 C46 20 48 16 52 18 C50 14 52 10 56 12 C56 8 54 4 48 4 C42 4 36 8 28 8Z"></path>
+        </svg>
+        <div class="header-title">Arkham <span>Protocol</span></div>
+      </div>
+      <div class="header-right">
+        <div class="mini-pill blue" id="headerWater">0.0L</div>
+        <div class="mini-pill yellow" id="headerDose">5mg</div>
+      </div>
+    </header>
+
+    <section class="day-controls">
+      <div class="control-card">
+        <div class="label">Day setup</div>
+        <div class="toggle-wrap">
+          <div class="day-type-toggle">
+            <button class="day-type-btn" id="btnWorkout" onclick="setDayType('workout')">Workout</button>
+            <button class="day-type-btn" id="btnRest" onclick="setDayType('rest')">Rest</button>
+          </div>
+          <button class="day-num-pill" onclick="advanceDay()" title="Tap to advance day">
+            <span id="dayNumLabel">Day 1</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+          </button>
+          <div class="dose-badge" id="tadalafilBadge">5mg today</div>
+        </div>
+        <div class="search-row">
+          <input class="search-input" id="searchInput" type="search" placeholder="Search schedule, supplements, meals" oninput="render()">
+          <select class="select-input" id="filterType" onchange="render()">
+            <option value="all">All categories</option>
+            <option value="hydration">Hydration</option>
+            <option value="meal">Meals</option>
+            <option value="supplement">Supplements</option>
+            <option value="kegel">Kegels</option>
+            <option value="exercise">Training</option>
+            <option value="sleep">Sleep</option>
+            <option value="rest-activity">Recovery</option>
+          </select>
+        </div>
+        <div class="quick-actions">
+          <button class="action-btn primary" onclick="jumpToNextIncomplete()">Next task</button>
+          <button class="action-btn" onclick="markVisibleDone()">Mark visible done</button>
+          <button class="action-btn" onclick="resetChecks()">Reset checks</button>
+        </div>
+      </div>
+      <div class="control-card">
+        <div class="label">Quick view</div>
+        <div class="top-stats">
+          <div class="stat-chip"><div class="stat-chip-label">Water target</div><div class="stat-chip-value" id="waterTargetChip">3.7–4.5L</div></div>
+          <div class="stat-chip"><div class="stat-chip-label">Progress</div><div class="stat-chip-value" id="progressChip">0%</div></div>
+          <div class="stat-chip"><div class="stat-chip-label">Week phase</div><div class="stat-chip-value" id="weekPhaseChip">Weeks 1–2</div></div>
+          <div class="stat-chip"><div class="stat-chip-label">Current tab</div><div class="stat-chip-value" id="currentTabChip">Schedule</div></div>
+        </div>
+      </div>
+    </section>
+
+    <main class="main" id="mainContent"></main>
+
+    <nav class="nav">
+      <button class="nav-btn active" id="nav-schedule" onclick="setTab('schedule')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        Schedule
+      </button>
+      <button class="nav-btn" id="nav-totals" onclick="setTab('totals')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+        Totals
+      </button>
+      <button class="nav-btn" id="nav-ref" onclick="setTab('ref')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        Reference
+      </button>
+    </nav>
+
+    <div class="kegel-timer-overlay" id="kegelOverlay">
+      <div class="kegel-timer-title" id="kegelTimerTitle">Morning Kegels</div>
+      <div class="kegel-timer-step" id="kegelTimerStep">Ready to start</div>
+      <div class="kegel-progress-mini" id="kegelMiniProgress">Step 0 of 0</div>
+      <div class="kegel-timer-ring-wrap">
+        <svg class="kegel-timer-svg" viewBox="0 0 170 170">
+          <circle class="kegel-timer-track" cx="85" cy="85" r="76"></circle>
+          <circle class="kegel-timer-progress" id="kegelProgress" cx="85" cy="85" r="76" stroke="hsl(270,62%,63%)" stroke-dasharray="477.5" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="kegel-timer-number">
+          <span class="kegel-timer-seconds" id="kegelSeconds">0</span>
+          <span class="kegel-timer-phase-label" id="kegelPhaseLabel">Ready</span>
+        </div>
+      </div>
+      <div class="kegel-timer-btns">
+        <button class="kegel-btn-primary" id="kegelMainBtn" onclick="kegelMainAction()">Start</button>
+        <button class="kegel-btn-secondary" onclick="skipKegelStep()">Skip step</button>
+        <button class="kegel-btn-secondary" onclick="closeKegel()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      tab: 'schedule',
+      dayType: 'workout',
+      dayNum: 1,
+      waterMl: 0,
+      completedItems: {},
+      expandedItems: {},
+      weekPhase: 1
+    };
+
+    function getTadDose(day) {
+      return day % 2 !== 0 ? '5mg' : '10mg';
+    }
+    function phaseLabel(n) {
+      if (n === 1) return 'Weeks 1–2';
+      if (n === 2) return 'Week 3';
+      return 'Week 4+';
+    }
+    function ri(name, amount) {
+      return `<div class="block-item"><span>${name}</span><strong>${amount}</strong></div>`;
+    }
+    function rs(name, dose, note='') {
+      return `<div class="supp-row"><div><div class="supp-name">${name}</div>${note ? `<div class="supp-note">${note}</div>` : ''}</div><div class="supp-dose">${dose}</div></div>`;
+    }
+
+    function renderWaterBlock() {
+      const target = state.dayType === 'workout' ? 4500 : 3500;
+      const pct = Math.min(100, Math.round((state.waterMl / target) * 100));
+      const targetText = state.dayType === 'workout' ? '3.7–4.5L' : '3.0–3.5L';
+      return `
+        <div class="water-block">
+          <div class="water-label">Daily water progress</div>
+          <div class="water-bar-wrap"><div class="water-bar" style="width:${pct}%"></div></div>
+          <div class="water-amount">${(state.waterMl / 1000).toFixed(2)}L <span style="font-size:.7rem;color:var(--color-text-faint)">/ ${targetText}</span></div>
+          <div class="water-quick">${[200,250,300,400,600,700].map(ml => `<button class="water-quick-btn" onclick="addWater(${ml})">+${ml}ml</button>`).join('')}</div>
+          <button class="water-reset-btn" onclick="resetWater()">Reset water</button>
+        </div>`;
+    }
+
+    const kegelPhases = {
+      morning: {
+        1: [{type:'quick', reps:13, hold:1, release:0, label:'13 Quick'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'slow', reps:6, hold:5, release:5, label:'6 Slow'}],
+        2: [{type:'quick', reps:19, hold:1, release:0, label:'19 Quick'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'slow', reps:9, hold:5, release:5, label:'9 Slow'}],
+        3: [{type:'quick', reps:25, hold:1, release:0, label:'25 Quick'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'slow', reps:13, hold:5, release:5, label:'13 Slow'}]
+      },
+      workbreak: {
+        1: [{type:'slow', reps:6, hold:5, release:5, label:'6 Slow'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'quick', reps:13, hold:1, release:0, label:'13 Quick'}],
+        2: [{type:'slow', reps:9, hold:5, release:5, label:'9 Slow'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'quick', reps:19, hold:1, release:0, label:'19 Quick'}],
+        3: [{type:'slow', reps:13, hold:5, release:5, label:'13 Slow'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'quick', reps:25, hold:1, release:0, label:'25 Quick'}]
+      },
+      evening: {
+        1: [{type:'long', reps:6, hold:10, release:5, label:'6 Long'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'quick', reps:13, hold:1, release:0, label:'13 Quick'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'slow', reps:6, hold:5, release:5, label:'6 Slow'}],
+        2: [{type:'long', reps:6, hold:10, release:5, label:'6 Long'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'quick', reps:19, hold:1, release:0, label:'19 Quick'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'slow', reps:9, hold:5, release:5, label:'9 Slow'}],
+        3: [{type:'long', reps:6, hold:10, release:5, label:'6 Long'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'quick', reps:25, hold:1, release:0, label:'25 Quick'}, {type:'rest', duration:10, label:'Rest 10s'}, {type:'slow', reps:13, hold:5, release:5, label:'13 Slow'}]
+      }
+    };
+
+    function renderKegel(session) {
+      const phase = state.weekPhase === 1 ? 1 : state.weekPhase === 2 ? 2 : 3;
+      const sets = kegelPhases[session][phase];
+      const sessionName = session === 'morning' ? 'Morning' : session === 'workbreak' ? 'Work Break' : 'Evening';
+      const rows = sets.map(s => {
+        const timing = s.type === 'rest' ? `${s.duration}s` : s.type === 'quick' ? `${s.hold}s each` : `${s.hold}s hold / ${s.release}s release`;
+        return `<div class="kegel-set-row"><span class="kegel-type ${s.type}">${s.type}</span><span class="kegel-set-label">${s.label}</span><span class="kegel-set-timing">${timing}</span></div>`;
+      }).join('');
+      return `
+        <div class="kegel-card">
+          <div class="kegel-phase-label">${sessionName} · ${phaseLabel(phase)}</div>
+          <div class="week-phase-row">
+            <span style="font-size:.74rem;color:var(--color-text-faint);font-weight:700">Week phase</span>
+            <button class="phase-btn ${state.weekPhase===1?'active':''}" onclick="setWeekPhase(1)">1–2</button>
+            <button class="phase-btn ${state.weekPhase===2?'active':''}" onclick="setWeekPhase(2)">3</button>
+            <button class="phase-btn ${state.weekPhase===3?'active':''}" onclick="setWeekPhase(3)">4+</button>
+          </div>
+          <div class="kegel-sets">${rows}</div>
+          <button class="kegel-start-btn" onclick="startKegel('${session}')">Start ${sessionName} timer</button>
+        </div>`;
+    }
+
+    function getScheduleItems(dayType) {
+      const isWorkout = dayType === 'workout';
+      const workoutItems = [
+        { id:'0545', time:'05:45', title:'Wake + Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:700, content:`<div class="block-section"><div class="block-section-label">Hydration</div><div class="block-items"><div class="block-item-bullet">Drink 700ml water steadily</div></div></div>${renderWaterBlock()}` },
+        { id:'0600', time:'06:00', title:'Optimised Drink + Morning Supplements', icon:'⚡', type:'supplement', content:`<div class="block-section"><div class="block-section-label">Optimised drink</div><div class="block-items">${ri('Pineapple','120g')}${ri('Kiwi','75g')}${ri('Celery','50g')}${ri('Spinach','30g')}${ri('Coconut water','200–250ml')}${ri('Lemon juice','15g')}${ri('Ginger','1g')}${ri('Turmeric','1g')}${ri('Cinnamon','0.5g')}${ri('Black pepper','0.25g')}${ri('Chia seeds','5g')}${ri('Water','300ml')}</div></div><div class="block-section"><div class="block-section-label">Morning supplements with drink</div><div class="block-items">${rs('Zinc Picolinate','25mg','1 of 2 daily doses')}${rs('L-Arginine HCL','1.5g')}${rs('Pygeum','100mg')}${rs('Bromelain','500mg')}${rs('Liquid Chlorophyll','100mg')}${rs('Vitamin D3 + K2','4000 IU + 100mcg')}${rs('Vitamin B12','1000mcg','Nutrition Geeks Dual Power, methylcobalamin + adenosylcobalamin')}</div><div class="block-note">Morning timing supports energy, dopamine, and nerve function through the day.</div><div class="block-warning">Tadalafil alternates: 5mg on odd days, 10mg on even days.</div></div>` },
+        { id:'0615', time:'06:15', title:'Morning Kegels', icon:'🟣', type:'kegel', kegelSession:'morning' },
+        { id:'0730', time:'07:30', title:'Light Snack', icon:'🍞', type:'meal', content:`<div class="block-section"><div class="block-section-label">Snack</div><div class="block-items">${ri('Whole grain toast','30g')}${ri('Almond butter','10g')}${ri('Banana sliced','60g')}</div><div class="block-note">No supplements at this meal.</div></div>` },
+        { id:'0930', time:'09:30', title:'Mid-Morning Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:300, content:`<div class="block-section"><div class="block-items"><div class="block-item-bullet">Drink 300ml water</div></div></div>${renderWaterBlock()}` },
+        { id:'1000', time:'10:00', title:'Overnight Oats + Enhanced Nut Mix', icon:'🥣', type:'meal', content:`<div class="block-section"><div class="block-section-label">Overnight oats</div><div class="block-items">${ri('Rolled oats','40g')}${ri('Chia seeds','10g')}${ri('Ground flax','10g')}${ri('Blueberries','40g')}${ri('Pineapple','40g')}${ri('Soy yogurt','100g')}${ri('Almond butter','15g')}${ri('Vanilla protein','15g')}${ri('Almond milk','150ml')}${ri('Cinnamon','0.5g')}</div></div><div class="block-section"><div class="block-section-label">Enhanced nut mix</div><div class="block-items">${ri('Brazil nuts','10g')}${ri('Walnuts','20g')}${ri('Almonds','15g')}${ri('Pumpkin seeds','15g')}${ri('Hemp seeds','10g')}</div><div class="block-note">Dates removed. No supplement block at this meal.</div></div>` },
+        { id:'1015', time:'10:15', title:'Work Break Kegels', icon:'🟣', type:'kegel', kegelSession:'workbreak' },
+        { id:'1230', time:'12:30', title:'Pre-Lunch Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:300, content:`<div class="block-section"><div class="block-items"><div class="block-item-bullet">Drink 300ml water</div></div></div>${renderWaterBlock()}` },
+        { id:'1300', time:'13:00', title:'Lunch + Midday Supplements', icon:'🐟', type:'supplement', content:`<div class="block-section"><div class="block-section-label">Meal</div><div class="block-items"><div class="block-item-bullet">Caribbean Quinoa + Chickpea Salad as per recipe</div><div class="block-item-bullet">Fish alternate 3–5x weekly: salmon, sardines, trout, or mackerel over the same base</div></div></div><div class="block-section"><div class="block-section-label">Supplements with lunch</div><div class="block-items">${rs('Maca Root','1.5g')}${rs('Vitamin C','1000mg')}${rs('Omega-3','1g','1st of 2 daily')}</div></div><div class="block-section"><div class="block-section-label">Lecithin note</div><div class="block-items"><div class="block-item"><span>If 1 capsule daily</span><strong>20:30 only</strong></div><div class="block-item"><span>If 2 capsules daily</span><strong>1 here + 1 at 20:30</strong></div></div></div>` },
+        { id:'1530', time:'15:30', title:'Afternoon Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:250, content:`<div class="block-section"><div class="block-items"><div class="block-item-bullet">Drink 250ml water</div><div class="block-item-bullet">Electrolyte if hot, sweating, or sluggish</div></div></div>${renderWaterBlock()}` },
+        { id:'1700', time:'17:00', title:'Mass Gainer Shake', icon:'🥤', type:'meal', content:`<div class="block-section"><div class="block-section-label">Shake</div><div class="block-items">${ri('Raw Sport Mass Gainer','40g')}${ri('Frozen berries','60g')}${ri('Spinach','20g')}${ri('Almond milk','250ml')}${ri('Water alongside','200ml')}</div></div>` },
+        { id:'1720', time:'17:20', title:'Power Nap', icon:'😴', type:'sleep', content:`<div class="block-section"><div class="block-items"><div class="block-item-bullet">15 minutes maximum, set alarm</div></div></div>` },
+        { id:'1745', time:'17:45', title:'Pre-Workout Snack + Citrulline', icon:'🏋️', type:'supplement', content:`<div class="block-section"><div class="block-section-label">Snack</div><div class="block-items">${ri('Whole grain bread','30g')}${ri('Natural peanut butter','25g')}${ri('Banana','80g')}</div><div class="block-note">Honey removed in the lower-carb edit.</div></div><div class="block-section"><div class="block-section-label">Supplement</div><div class="block-items">${rs('L-Citrulline Malate','6g')}${ri('Water','400ml')}</div><div class="block-warning">Skip citrulline on sex or sildenafil days.</div></div>` },
+        { id:'1830', time:'18:30–19:30', title:'Workout', icon:'🥊', type:'exercise', content:`<div class="block-section"><div class="block-items"><div class="block-item"><span>Duration</span><strong>18:30–19:30</strong></div><div class="block-item"><span>Drink during training</span><strong>600ml</strong></div><div class="block-item-bullet">Electrolyte optional</div></div></div>` },
+        { id:'1945', time:'19:45', title:'Post-Workout Shake + Supplements', icon:'🧪', type:'supplement', content:`<div class="block-section"><div class="block-section-label">Shake</div><div class="block-items">${ri('Raw Sport Mass Gainer','60g')}${ri('Frozen banana','80g')}${ri('Spinach','30g')}${ri('Almond milk','300ml')}${ri('Water','300ml')}</div></div><div class="block-section"><div class="block-section-label">Supplements</div><div class="block-items">${rs('Fenugreek','500mg')}${rs('Zinc Picolinate','25mg','2nd dose, 50mg total')}</div></div>` },
+        { id:'2030', time:'20:30', title:'Dinner Bowl + Evening Supplements', icon:'🍽️', type:'supplement', content:`<div class="block-section"><div class="block-section-label">Dinner bowl</div><div class="block-items">${ri('Tofu air-fried','250g')}${ri('Black beluga lentils','150g')}${ri('Black quinoa','60g')}${ri('Sweet potato air-fried','80g')}${ri('Tomatoes + greens','100g')}${ri('Pumpkin seeds toasted','15g')}${ri('Avocado','80g')}${ri('Coconut-lime dressing','30g')}</div></div><div class="block-section"><div class="block-section-label">Fish alternate dinner</div><div class="block-items"><div class="block-item-bullet">Salmon, mackerel, trout, or cod, 120–180g</div><div class="block-item-bullet">With green vegetables, olive oil, garlic, lemon, and herbs</div></div></div><div class="block-section"><div class="block-section-label">Evening supplements</div><div class="block-items">${rs('Omega-3','1g','2nd of 2 daily doses')}${rs('Magnesium Glycinate','300mg')}${rs('Lecithin','1200mg','1 capsule corrected')}${rs('Vitamin E','1000 IU','Alpha01, 1 capsule')}</div><div class="block-note">Vitamin E uses avocado and dressing as the fat carrier for absorption.</div></div>` },
+        { id:'2130', time:'21:30', title:'Evening Kegels', icon:'🟣', type:'kegel', kegelSession:'evening' },
+        { id:'2200', time:'22:00', title:'Final Hydration + Sleep Prep', icon:'🌙', type:'sleep', isWater:true, waterAmount:200, content:`<div class="block-section"><div class="block-items"><div class="block-item-bullet">Drink 200ml water</div><div class="block-item-bullet">Screens off</div><div class="block-item-bullet">Phone charges in another room</div><div class="block-item"><span>Sleep target</span><strong>22:00</strong></div></div></div>${renderWaterBlock()}` }
+      ];
+      const restItems = [
+        { id:'0545', time:'05:45', title:'Wake + Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:700, content:workoutItems.find(i => i.id==='0545').content },
+        { id:'0600', time:'06:00', title:'Optimised Drink + Morning Supplements', icon:'⚡', type:'supplement', content:workoutItems.find(i => i.id==='0600').content },
+        { id:'0615', time:'06:15', title:'Morning Kegels', icon:'🟣', type:'kegel', kegelSession:'morning' },
+        { id:'0730', time:'07:30', title:'Light Snack', icon:'🍞', type:'meal', content:workoutItems.find(i => i.id==='0730').content },
+        { id:'0930', time:'09:30', title:'Mid-Morning Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:300, content:workoutItems.find(i => i.id==='0930').content },
+        { id:'1000', time:'10:00', title:'Overnight Oats + Enhanced Nut Mix', icon:'🥣', type:'meal', content:workoutItems.find(i => i.id==='1000').content },
+        { id:'1015', time:'10:15', title:'Work Break Kegels', icon:'🟣', type:'kegel', kegelSession:'workbreak' },
+        { id:'1230', time:'12:30', title:'Pre-Lunch Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:300, content:workoutItems.find(i => i.id==='1230').content },
+        { id:'1300', time:'13:00', title:'Lunch + Midday Supplements', icon:'🐟', type:'supplement', content:workoutItems.find(i => i.id==='1300').content },
+        { id:'1430', time:'14:30', title:'Afternoon Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:250, content:`<div class="block-section"><div class="block-items"><div class="block-item-bullet">Drink 250ml water slightly earlier on rest days</div></div></div>${renderWaterBlock()}` },
+        { id:'1530r', time:'15:30', title:'Active Recovery', icon:'🚶', type:'rest-activity', content:`<div class="block-section"><div class="block-section-label">Choose one</div><div class="block-items"><div class="block-item-bullet">20–30 minute walk outside</div><div class="block-item-bullet">15–20 minutes stretching or yoga</div><div class="block-item-bullet">Foam rolling major muscle groups</div><div class="block-item-bullet">Light mobility work</div></div></div>` },
+        { id:'1700r', time:'17:00', title:'Reduced Maintenance Shake', icon:'🥤', type:'meal', content:`<div class="block-section"><div class="block-section-label">Reduced shake</div><div class="block-items">${ri('Raw Sport Mass Gainer','20g optional')}${ri('Frozen berries','60g')}${ri('Spinach','20g')}${ri('Almond milk','250ml')}${ri('Water','200ml')}</div><div class="block-note">Reduced to 1 scoop optional on rest days.</div></div>` },
+        { id:'1720', time:'17:20', title:'Power Nap', icon:'😴', type:'sleep', content:workoutItems.find(i => i.id==='1720').content },
+        { id:'1745r', time:'17:45', title:'Rest Day Hydration + Light Snack', icon:'🍏', type:'hydration', isWater:true, waterAmount:300, content:`<div class="block-section"><div class="block-items"><div class="block-item"><span>Drink</span><strong>300ml</strong></div><div class="block-item-bullet">Optional light snack only if genuinely hungry</div><div class="block-item-bullet">No L-Citrulline on rest days</div><div class="block-item-bullet">No pre-workout bread, banana, or honey</div></div></div>${renderWaterBlock()}` },
+        { id:'1900r', time:'19:00', title:'Additional Hydration', icon:'💧', type:'hydration', isWater:true, waterAmount:250, content:`<div class="block-section"><div class="block-items"><div class="block-item-bullet">Drink 250ml water</div></div></div>${renderWaterBlock()}` },
+        { id:'2030', time:'20:30', title:'Dinner Bowl + Evening Supplements', icon:'🍽️', type:'supplement', content:`<div class="block-section"><div class="block-section-label">Dinner bowl</div><div class="block-items">${ri('Tofu air-fried','250g')}${ri('Black beluga lentils','150g')}${ri('Black quinoa','60g')}${ri('Sweet potato air-fried','80g')}${ri('Tomatoes + greens','100g')}${ri('Pumpkin seeds toasted','15g')}${ri('Avocado','80g')}${ri('Coconut-lime dressing','30g')}</div><div class="block-note">Quinoa and sweet potato can be reduced further or swapped for extra greens on stricter fat-loss weeks.</div></div><div class="block-section"><div class="block-section-label">Evening supplements</div><div class="block-items">${rs('Fenugreek','500mg','Moved here on rest days')}${rs('Zinc Picolinate','25mg','2nd dose moved to dinner')}${rs('Omega-3','1g','2nd of 2 daily doses')}${rs('Magnesium Glycinate','300mg')}${rs('Lecithin','1200mg','1 capsule corrected')}${rs('Vitamin E','1000 IU','Alpha01, 1 capsule')}</div></div>` },
+        { id:'2130', time:'21:30', title:'Evening Kegels', icon:'🟣', type:'kegel', kegelSession:'evening' },
+        { id:'2200', time:'22:00', title:'Final Hydration + Sleep Prep', icon:'🌙', type:'sleep', isWater:true, waterAmount:200, content:workoutItems.find(i => i.id==='2200').content }
+      ];
+      return isWorkout ? workoutItems : restItems;
+    }
+
+    function buildKegelSteps(session) {
+      const phase = state.weekPhase === 1 ? 1 : state.weekPhase === 2 ? 2 : 3;
+      const sets = kegelPhases[session][phase];
+      const steps = [];
+      for (const s of sets) {
+        if (s.type === 'rest') {
+          steps.push({ label: s.label, phaseLabel: 'Rest', duration: s.duration, color: 'hsl(220, 10%, 55%)' });
+        } else {
+          for (let r = 0; r < s.reps; r++) {
+            const typeColor = s.type === 'quick' ? 'hsl(46,100%,54%)' : s.type === 'slow' ? 'hsl(142,68%,46%)' : 'hsl(270,62%,63%)';
+            steps.push({ label: `${s.label} · rep ${r+1}/${s.reps}`, phaseLabel: 'Squeeze', duration: s.hold, color: typeColor });
+            if (s.release > 0) steps.push({ label: `${s.label} · rep ${r+1}/${s.reps}`, phaseLabel: 'Release', duration: s.release, color: 'hsl(220, 10%, 55%)' });
+          }
+        }
+      }
+      return steps;
+    }
+
+    let kegelTimer = { running:false, session:'', steps:[], stepIdx:0, secondsLeft:0, interval:null };
+    function startKegel(session) {
+      const sessionName = session === 'morning' ? 'Morning Kegels' : session === 'workbreak' ? 'Work Break Kegels' : 'Evening Kegels';
+      kegelTimer = { running:false, session, steps:buildKegelSteps(session), stepIdx:0, secondsLeft:0, interval:null };
+      document.getElementById('kegelTimerTitle').textContent = sessionName;
+      document.getElementById('kegelTimerStep').textContent = 'Ready — press Start';
+      document.getElementById('kegelMiniProgress').textContent = `Step 0 of ${kegelTimer.steps.length}`;
+      document.getElementById('kegelSeconds').textContent = '0';
+      document.getElementById('kegelPhaseLabel').textContent = 'Ready';
+      document.getElementById('kegelMainBtn').textContent = 'Start';
+      document.getElementById('kegelProgress').style.strokeDashoffset = 0;
+      document.getElementById('kegelOverlay').classList.add('show');
+    }
+    function kegelMainAction() {
+      if (!kegelTimer.running) {
+        kegelTimer.running = true;
+        document.getElementById('kegelMainBtn').textContent = 'Pause';
+        runKegelStep();
+      } else {
+        kegelTimer.running = false;
+        clearInterval(kegelTimer.interval);
+        document.getElementById('kegelMainBtn').textContent = 'Resume';
+      }
+    }
+    function runKegelStep() {
+      if (kegelTimer.stepIdx >= kegelTimer.steps.length) {
+        clearInterval(kegelTimer.interval);
+        document.getElementById('kegelTimerStep').textContent = 'Complete';
+        document.getElementById('kegelMiniProgress').textContent = `Step ${kegelTimer.steps.length} of ${kegelTimer.steps.length}`;
+        document.getElementById('kegelSeconds').textContent = '✓';
+        document.getElementById('kegelPhaseLabel').textContent = 'Finished';
+        document.getElementById('kegelMainBtn').textContent = 'Done';
+        kegelTimer.running = false;
+        return;
+      }
+      const step = kegelTimer.steps[kegelTimer.stepIdx];
+      kegelTimer.secondsLeft = step.duration;
+      const circ = 477.5;
+      document.getElementById('kegelTimerStep').textContent = step.label;
+      document.getElementById('kegelPhaseLabel').textContent = step.phaseLabel;
+      document.getElementById('kegelMiniProgress').textContent = `Step ${kegelTimer.stepIdx + 1} of ${kegelTimer.steps.length}`;
+      document.getElementById('kegelProgress').style.stroke = step.color;
+      clearInterval(kegelTimer.interval);
+      const tick = () => {
+        document.getElementById('kegelSeconds').textContent = kegelTimer.secondsLeft;
+        const offset = circ * (1 - (kegelTimer.secondsLeft / step.duration));
+        document.getElementById('kegelProgress').style.strokeDashoffset = offset;
+        if (kegelTimer.secondsLeft <= 0) {
+          clearInterval(kegelTimer.interval);
+          kegelTimer.stepIdx++;
+          if (kegelTimer.running) runKegelStep();
+        } else {
+          kegelTimer.secondsLeft--;
+        }
+      };
+      tick();
+      kegelTimer.interval = setInterval(tick, 1000);
+    }
+    function skipKegelStep() {
+      clearInterval(kegelTimer.interval);
+      if (kegelTimer.stepIdx < kegelTimer.steps.length) kegelTimer.stepIdx++;
+      if (kegelTimer.running) runKegelStep();
+      else {
+        document.getElementById('kegelMainBtn').textContent = 'Resume';
+        document.getElementById('kegelMiniProgress').textContent = `Step ${Math.min(kegelTimer.stepIdx + 1, kegelTimer.steps.length)} of ${kegelTimer.steps.length}`;
+      }
+    }
+    function closeKegel() {
+      clearInterval(kegelTimer.interval);
+      kegelTimer.running = false;
+      document.getElementById('kegelOverlay').classList.remove('show');
+    }
+
+    function visibleItems(items) {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const type = document.getElementById('filterType').value;
+      return items.filter(item => {
+        const hay = `${item.time} ${item.title} ${item.type} ${item.content || ''}`.toLowerCase();
+        if (q && !hay.includes(q)) return false;
+        if (type !== 'all' && item.type !== type) return false;
+        return true;
+      });
+    }
+
+    function renderSchedule() {
+      const allItems = getScheduleItems(state.dayType);
+      const items = visibleItems(allItems);
+      const nextIncomplete = items.find(i => !state.completedItems[i.id]);
+      let html = `
+        <div class="hero-card">
+          <div class="hero-title">Daily <span>${state.dayType === 'workout' ? 'Workout' : 'Rest'}</span> Flow</div>
+          <div class="hero-text">The attached interface has been upgraded with stronger grouping, faster scanning, filters, jump cards, and an expanded kegel timer overlay while preserving the plan style and Batman-themed shell.</div>
+          <div class="focus-grid" style="margin-top:.8rem">
+            <div class="focus-card"><div class="focus-label">Next task</div><div class="focus-value">${nextIncomplete ? `${nextIncomplete.time} · ${nextIncomplete.title}` : 'All visible tasks complete'}</div></div>
+            <div class="focus-card"><div class="focus-label">Visible items</div><div class="focus-value">${items.length} schedule blocks</div></div>
+            <div class="focus-card"><div class="focus-label">Kegel phase</div><div class="focus-value">${phaseLabel(state.weekPhase)}</div></div>
+            <div class="focus-card"><div class="focus-label">Today tadalafil</div><div class="focus-value">${getTadDose(state.dayNum)} at 06:00</div></div>
+          </div>
+          <div class="jump-grid">
+            <div class="jump-card"><strong>Hydration</strong><span>Track water quickly with per-block add buttons.</span></div>
+            <div class="jump-card"><strong>Kegels</strong><span>Open any kegel block and launch the guided timer.</span></div>
+            <div class="jump-card"><strong>Supplements</strong><span>Key doses stay highlighted in structured rows.</span></div>
+            <div class="jump-card"><strong>Search</strong><span>Filter meals, supplements, timings, or categories instantly.</span></div>
+          </div>
+        </div>
+        <div class="section-head"><div><div class="section-title">Schedule</div><div class="section-sub">Tap a block to expand details and mark it complete.</div></div></div>
+        <div class="schedule-shell"><div class="schedule-list">`;
+      for (const item of items) {
+        const done = state.completedItems[item.id];
+        const expanded = state.expandedItems[item.id];
+        let bodyHtml = '';
+        if (item.type === 'kegel') bodyHtml = renderKegel(item.kegelSession);
+        else bodyHtml = item.content || '';
+        html += `
+          <div class="sched-block ${done ? 'completed' : ''}" id="block-${item.id}">
+            <div class="sched-block-header" onclick="toggleBlock('${item.id}')">
+              <span class="sched-block-icon">${item.icon}</span>
+              <span class="sched-block-time">${item.time}</span>
+              <div>
+                <div class="sched-block-title">${item.title}</div>
+                <div class="sched-block-meta">${item.type} · ${state.dayType} day</div>
+              </div>
+              <svg class="sched-block-chevron ${expanded ? 'open' : ''}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"></path></svg>
+              <button class="sched-block-complete-btn ${done ? 'done' : ''}" onclick="toggleComplete(event,'${item.id}')" aria-label="Mark complete">${done ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 13l4 4L19 7"></path></svg>' : ''}</button>
+            </div>
+            <div class="sched-block-body ${expanded ? 'open' : ''}">
+              <div class="block-tags"><span class="block-tag">${state.dayType} day</span><span class="block-tag">${item.type}</span></div>
+              ${bodyHtml}
+            </div>
+          </div>`;
+      }
+      if (!items.length) html += `<div class="focus-card"><div class="focus-value">No items match the current search or filter.</div></div>`;
+      html += `</div></div>`;
+      return html;
+    }
+
+    function renderTotals() {
+      const isWO = state.dayType === 'workout';
+      const cards = [
+        { label:'Water', value:isWO ? '3.7–4.5L' : '3.0–3.5L', sub:'Daily target' },
+        { label:'Zinc', value:'50mg', sub:isWO ? '06:00 + 19:45' : '06:00 + 20:30' },
+        { label:'Omega-3', value:'2g', sub:'13:00 + 20:30' },
+        { label:'Lecithin', value:'1200mg', sub:'20:30 corrected dose' },
+        { label:'Vitamin B12', value:'1000mcg', sub:'06:00' },
+        { label:'Vitamin E', value:'1000 IU', sub:'20:30 with fat-rich dinner' },
+        { label:'Tadalafil', value:getTadDose(state.dayNum), sub:'Alternating daily protocol' },
+        { label:'Citrulline', value:isWO ? '6g' : 'None', sub:isWO ? '17:45 only' : 'Removed on rest days' }
+      ];
+      const restDiffs = ['No L-Citrulline','No pre-workout snack','No workout session','No post-workout shake','Mass gainer reduced to optional 1 scoop','Water target reduced','Fenugreek and second zinc move to dinner','Active recovery replaces training'];
+      const same = ['All three kegel sessions and hold times','All supplement doses preserved','Vitamin B12 at 06:00','Vitamin E at 20:30','Tadalafil alternating protocol','Morning optimised drink','All main meals','Fish integration options'];
+      return `
+        <div class="tab-grid">
+          <div class="hero-card">
+            <div class="hero-title">${isWO ? 'Workout' : 'Rest'} <span>Totals</span></div>
+            <div class="hero-text">Quick daily verification view for water, key doses, and what changes on rest days.</div>
+          </div>
+          <div class="totals-grid">${cards.map(c => `<div class="totals-card"><div class="totals-card-label">${c.label}</div><div class="totals-card-value">${c.value}</div><div class="totals-card-sub">${c.sub}</div></div>`).join('')}</div>
+          <div class="totals-card"><div class="totals-heading">Same both days</div><div class="key-notes-list">${same.map(i => `<div class="key-notes-item"><span>✓</span><span>${i}</span></div>`).join('')}</div></div>
+          <div class="totals-card"><div class="totals-heading">Rest day only</div><div class="diff-list">${restDiffs.map(i => `<div class="diff-item"><span>↺</span><span>${i}</span></div>`).join('')}</div></div>
+        </div>`;
+    }
+
+    function renderRef() {
+      const kegelTable = [
+        { session:'Morning', w12:'13 Quick · Rest 10s · 6 Slow', w3:'19 Quick · Rest 10s · 9 Slow', w4:'25 Quick · Rest 10s · 13 Slow' },
+        { session:'Work Break', w12:'6 Slow · Rest 10s · 13 Quick', w3:'9 Slow · Rest 10s · 19 Quick', w4:'13 Slow · Rest 10s · 25 Quick' },
+        { session:'Evening', w12:'6 Long · Rest · 13 Quick · Rest · 6 Slow', w3:'6 Long · Rest · 19 Quick · Rest · 9 Slow', w4:'6 Long · Rest · 25 Quick · Rest · 13 Slow' }
+      ];
+      return `
+        <div class="tab-grid">
+          <div class="hero-card">
+            <div class="hero-title">Reference <span>Hub</span></div>
+            <div class="hero-text">A cleaner reference area based on your attached file, with water targets, kegel programming, supplement timing, and tadalafil rules all grouped together.</div>
+          </div>
+          <div class="ref-card"><div class="ref-card-title">Water targets</div><div class="ref-rows"><div class="ref-row"><span class="ref-row-label">Workout day</span><span class="ref-row-value" style="color:var(--color-blue)">3.7–4.5L</span></div><div class="ref-row"><span class="ref-row-label">Rest day</span><span class="ref-row-value" style="color:var(--color-blue)">3.0–3.5L</span></div></div></div>
+          <div class="ref-card"><div class="ref-card-title">Kegel hold times</div><div class="ref-rows"><div class="ref-row"><span class="ref-row-label">Quick</span><span class="ref-row-value">1 second</span></div><div class="ref-row"><span class="ref-row-label">Slow</span><span class="ref-row-value">5s hold + 5s release</span></div><div class="ref-row"><span class="ref-row-label">Long</span><span class="ref-row-value">10s hold + 5s release</span></div><div class="ref-row"><span class="ref-row-label">Rest between sets</span><span class="ref-row-value">10 seconds</span></div></div></div>
+          <div class="ref-card"><div class="ref-card-title">Kegel programme</div><table class="kegel-prog-table"><thead><tr><th>Session</th><th>Weeks 1–2</th><th>Week 3</th><th>Week 4+</th></tr></thead><tbody>${kegelTable.map(r => `<tr><td class="session-col">${r.session}</td><td>${r.w12}</td><td>${r.w3}</td><td>${r.w4}</td></tr>`).join('')}</tbody></table></div>
+          <div class="ref-card"><div class="ref-card-title">Supplement timing</div><div class="ref-rows">
+            ${[['Zinc Picolinate','06:00 + 19:45 workout / 20:30 rest'],['L-Arginine HCL','06:00'],['Pygeum','06:00'],['Bromelain','06:00'],['Vitamin D3 + K2','06:00 · 4000 IU + 100mcg'],['Vitamin B12','06:00 · 1000mcg'],['Maca Root','13:00 · 1.5g'],['Vitamin C','13:00 · 1000mg'],['Omega-3','13:00 + 20:30 · 1g each'],['L-Citrulline','17:45 workout days only · 6g'],['Fenugreek','19:45 workout / 20:30 rest'],['Magnesium Glycinate','20:30 · 300mg'],['Lecithin','20:30 · 1200mg'],['Vitamin E','20:30 · 1000 IU']].map(r => `<div class="ref-row"><span class="ref-row-label">${r[0]}</span><span class="ref-row-value">${r[1]}</span></div>`).join('')}
+          </div></div>
+          <div class="ref-card"><div class="ref-card-title">Tadalafil protocol</div><div class="ref-rows"><div class="ref-row"><span class="ref-row-label">Odd days</span><span class="ref-row-value" style="color:var(--color-yellow)">5mg</span></div><div class="ref-row"><span class="ref-row-label">Even days</span><span class="ref-row-value" style="color:var(--color-yellow)">10mg</span></div><div class="ref-row"><span class="ref-row-label">Time</span><span class="ref-row-value">06:00 with morning supplements</span></div><div class="ref-row"><span class="ref-row-label">Today</span><span class="ref-row-value" style="color:var(--color-yellow)">${getTadDose(state.dayNum)}</span></div></div></div>
+          <div class="ref-card"><div class="ref-card-title">Sex days</div><div class="ref-rows"><div class="ref-row"><span class="ref-row-label">Sildenafil</span><span class="ref-row-value">25–50mg, 1–2 hours before</span></div><div class="ref-row"><span class="ref-row-label">L-Citrulline</span><span class="ref-row-value" style="color:var(--color-red)">Skip on sex days</span></div></div></div>
+        </div>`;
+    }
+
+    function setDayType(type) { state.dayType = type; render(); }
+    function advanceDay() { state.dayNum = state.dayNum >= 30 ? 1 : state.dayNum + 1; render(); }
+    function setWeekPhase(phase) { state.weekPhase = phase; render(); }
+    function setTab(tab) { state.tab = tab; render(); }
+    function toggleBlock(id) { state.expandedItems[id] = !state.expandedItems[id]; render(); }
+    function toggleComplete(e, id) { e.stopPropagation(); state.completedItems[id] = !state.completedItems[id]; render(); }
+    function addWater(ml) { state.waterMl += ml; renderHeaderBits(); render(); }
+    function resetWater() { state.waterMl = 0; renderHeaderBits(); render(); }
+    function resetChecks() { state.completedItems = {}; render(); }
+    function markVisibleDone() { visibleItems(getScheduleItems(state.dayType)).forEach(i => state.completedItems[i.id] = true); render(); }
+    function jumpToNextIncomplete() {
+      if (state.tab !== 'schedule') { state.tab = 'schedule'; render(); }
+      const item = visibleItems(getScheduleItems(state.dayType)).find(i => !state.completedItems[i.id]);
+      if (item) setTimeout(() => document.getElementById(`block-${item.id}`)?.scrollIntoView({behavior:'smooth', block:'center'}), 60);
+    }
+
+    function renderHeaderBits() {
+      const target = state.dayType === 'workout' ? 4500 : 3500;
+      document.getElementById('btnWorkout').className = 'day-type-btn' + (state.dayType === 'workout' ? ' active-workout' : '');
+      document.getElementById('btnRest').className = 'day-type-btn' + (state.dayType === 'rest' ? ' active-rest' : '');
+      document.getElementById('dayNumLabel').textContent = `Day ${state.dayNum}`;
+      document.getElementById('tadalafilBadge').textContent = `${getTadDose(state.dayNum)} today`;
+      document.getElementById('headerDose').textContent = getTadDose(state.dayNum);
+      document.getElementById('headerWater').textContent = `${(state.waterMl/1000).toFixed(1)}L`;
+      document.getElementById('waterTargetChip').textContent = state.dayType === 'workout' ? '3.7–4.5L' : '3.0–3.5L';
+      const items = getScheduleItems(state.dayType);
+      const done = items.filter(i => state.completedItems[i.id]).length;
+      document.getElementById('progressChip').textContent = `${Math.round((done / items.length) * 100)}%`;
+      document.getElementById('weekPhaseChip').textContent = phaseLabel(state.weekPhase);
+      document.getElementById('currentTabChip').textContent = state.tab === 'schedule' ? 'Schedule' : state.tab === 'totals' ? 'Totals' : 'Reference';
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`nav-${state.tab}`).classList.add('active');
+    }
+
+    function render() {
+      renderHeaderBits();
+      let html = '';
+      if (state.tab === 'schedule') html = renderSchedule();
+      else if (state.tab === 'totals') html = renderTotals();
+      else html = renderRef();
+      document.getElementById('mainContent').innerHTML = html;
+    }
+
+    render();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
